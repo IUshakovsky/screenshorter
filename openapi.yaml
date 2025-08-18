@@ -1,0 +1,452 @@
+openapi: 3.0.3
+info:
+  title: Screenshot API
+  description: |
+    A powerful screenshot API for capturing website screenshots with various customization options.
+    
+    Features:
+    - Multiple output formats (PNG, JPEG, PDF) with quality controls
+    - High-quality PDF generation with custom scaling and dimensions
+    - Responsive viewport simulation (desktop, mobile, tablet)
+    - Ad blocking and custom CSS injection
+    - HTTP Basic Authentication for protected sites
+    - Full page or viewport screenshots
+    - Configurable delays and timeouts
+    - Enhanced resource loading for fonts and images
+    
+    Perfect for web scraping, testing, documentation, and automated screenshot generation.
+  version: 1.0.0
+  contact:
+    name: Screenshot API Support
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: https://screenshot-api.rapidapi.com
+    description: RapidAPI Production Server
+  - url: http://localhost:8000
+    description: Local Development Server
+
+security:
+  - RapidAPIKey: []
+
+paths:
+  /:
+    get:
+      summary: API Information
+      description: Get basic information about the Screenshot API including available endpoints
+      operationId: getApiInfo
+      tags:
+        - General
+      responses:
+        '200':
+          description: API information retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Screenshot API"
+                  version:
+                    type: string
+                    example: "1.0.0"
+                  endpoints:
+                    type: object
+                    properties:
+                      screenshot:
+                        type: string
+                        example: "/screenshot"
+                      docs:
+                        type: string
+                        example: "/docs"
+                      health:
+                        type: string
+                        example: "/health"
+
+  /health:
+    get:
+      summary: Health Check
+      description: Check the health status of the Screenshot API service
+      operationId: healthCheck
+      tags:
+        - General
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: "healthy"
+                  service:
+                    type: string
+                    example: "screenshot-api"
+
+  /screenshot:
+    get:
+      summary: Take Screenshot (GET)
+      description: |
+        Capture a screenshot of a website using GET method with query parameters.
+        This method is suitable for simple requests and easy integration.
+      operationId: takeScreenshotGet
+      tags:
+        - Screenshots
+      parameters:
+        - name: url
+          in: query
+          required: true
+          description: URL of the website to capture
+          schema:
+            type: string
+            format: uri
+          example: "https://example.com"
+        - name: format
+          in: query
+          description: Output format for the screenshot
+          schema:
+            type: string
+            enum: [png, jpeg, pdf]
+            default: png
+          example: "png"
+        - name: width
+          in: query
+          description: Viewport width in pixels
+          schema:
+            type: integer
+            minimum: 100
+            maximum: 3840
+            default: 1920
+          example: 1920
+        - name: height
+          in: query
+          description: Viewport height in pixels
+          schema:
+            type: integer
+            minimum: 100
+            maximum: 2160
+            default: 1080
+          example: 1080
+        - name: full_page
+          in: query
+          description: Capture the full page instead of just the viewport
+          schema:
+            type: boolean
+            default: false
+          example: false
+        - name: delay
+          in: query
+          description: Delay in milliseconds before taking the screenshot
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 30000
+            default: 0
+          example: 1000
+        - name: viewport
+          in: query
+          description: Device viewport preset
+          schema:
+            type: string
+            enum: [desktop, mobile, tablet]
+            default: desktop
+          example: "desktop"
+        - name: custom_css
+          in: query
+          description: Custom CSS to inject into the page
+          schema:
+            type: string
+          example: "body { background-color: white !important; }"
+        - name: block_ads
+          in: query
+          description: Block advertisements and popups
+          schema:
+            type: boolean
+            default: false
+          example: true
+        - name: user_agent
+          in: query
+          description: Custom user agent string
+          schema:
+            type: string
+          example: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+        - name: username
+          in: query
+          description: Username for HTTP basic authentication
+          schema:
+            type: string
+        - name: password
+          in: query
+          description: Password for HTTP basic authentication
+          schema:
+            type: string
+        - name: pdf_scale
+          in: query
+          description: PDF scale factor for quality control (0.1 to 2.0)
+          schema:
+            type: number
+            format: float
+            minimum: 0.1
+            maximum: 2.0
+            default: 1.0
+          example: 1.0
+      responses:
+        '200':
+          description: Screenshot captured successfully
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          headers:
+            Content-Disposition:
+              description: Filename for the screenshot
+              schema:
+                type: string
+                example: "inline; filename=screenshot.png"
+            Cache-Control:
+              description: Cache control header
+              schema:
+                type: string
+                example: "no-cache"
+        '400':
+          description: Bad request - invalid parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: URL not reachable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    post:
+      summary: Take Screenshot (POST)
+      description: |
+        Capture a screenshot of a website using POST method with JSON payload.
+        This method supports all advanced features and is recommended for complex requests.
+      operationId: takeScreenshotPost
+      tags:
+        - Screenshots
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScreenshotRequest'
+            examples:
+              basic:
+                summary: Basic screenshot
+                value:
+                  url: "https://example.com"
+                  format: "png"
+                  width: 1920
+                  height: 1080
+              mobile:
+                summary: Mobile viewport
+                value:
+                  url: "https://example.com"
+                  format: "jpeg"
+                  viewport: "mobile"
+                  full_page: true
+              advanced:
+                summary: Advanced with custom CSS
+                value:
+                  url: "https://example.com"
+                  format: "pdf"
+                  width: 1200
+                  height: 800
+                  full_page: true
+                  delay: 2000
+                  block_ads: true
+                  custom_css: "body { font-size: 16px; }"
+                  pdf_scale: 1.5
+              authentication:
+                summary: Protected site with authentication
+                value:
+                  url: "https://protected-site.com/admin"
+                  format: "png"
+                  username: "admin"
+                  password: "secret123"
+              high_quality_pdf:
+                summary: High quality PDF
+                value:
+                  url: "https://example.com"
+                  format: "pdf"
+                  width: 1920
+                  height: 1080
+                  pdf_scale: 1.5
+                  delay: 2000
+      responses:
+        '200':
+          description: Screenshot captured successfully
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          headers:
+            Content-Disposition:
+              description: Filename for the screenshot
+              schema:
+                type: string
+                example: "inline; filename=screenshot.png"
+            Cache-Control:
+              description: Cache control header
+              schema:
+                type: string
+                example: "no-cache"
+        '400':
+          description: Bad request - invalid parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: URL not reachable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  securitySchemes:
+    RapidAPIKey:
+      type: apiKey
+      in: header
+      name: X-RapidAPI-Key
+      description: RapidAPI subscription key
+
+  schemas:
+    ScreenshotRequest:
+      type: object
+      required:
+        - url
+      properties:
+        url:
+          type: string
+          format: uri
+          description: URL of the website to capture
+          example: "https://example.com"
+        format:
+          type: string
+          enum: [png, jpeg, pdf]
+          default: png
+          description: Output format for the screenshot
+          example: "png"
+        width:
+          type: integer
+          minimum: 100
+          maximum: 3840
+          default: 1920
+          description: Viewport width in pixels
+          example: 1920
+        height:
+          type: integer
+          minimum: 100
+          maximum: 2160
+          default: 1080
+          description: Viewport height in pixels
+          example: 1080
+        full_page:
+          type: boolean
+          default: false
+          description: Capture the full page instead of just the viewport
+          example: false
+        delay:
+          type: integer
+          minimum: 0
+          maximum: 30000
+          default: 0
+          description: Delay in milliseconds before taking the screenshot
+          example: 1000
+        viewport:
+          type: string
+          enum: [desktop, mobile, tablet]
+          default: desktop
+          description: Device viewport preset
+          example: "desktop"
+        custom_css:
+          type: string
+          nullable: true
+          description: Custom CSS to inject into the page
+          example: "body { background-color: white !important; }"
+        block_ads:
+          type: boolean
+          default: false
+          description: Block advertisements and popups
+          example: true
+        user_agent:
+          type: string
+          nullable: true
+          description: Custom user agent string
+          example: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+        username:
+          type: string
+          nullable: true
+          description: Username for HTTP basic authentication
+        password:
+          type: string
+          nullable: true
+          description: Password for HTTP basic authentication
+        pdf_scale:
+          type: number
+          format: float
+          minimum: 0.1
+          maximum: 2.0
+          default: 1.0
+          description: PDF scale factor for quality control (0.1 to 2.0)
+          example: 1.0
+
+    Error:
+      type: object
+      properties:
+        detail:
+          type: string
+          description: Error message describing what went wrong
+          example: "Could not reach URL: Connection timeout"
+
+tags:
+  - name: General
+    description: General API endpoints for information and health checks
+  - name: Screenshots
+    description: Screenshot capture endpoints with various customization options
+
+externalDocs:
+  description: Find more information about the Screenshot API
+  url: https://github.com/your-repo/screenshot-api
